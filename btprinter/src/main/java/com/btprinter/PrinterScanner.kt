@@ -12,7 +12,12 @@ import android.os.Handler
 import android.os.Looper
 import android.os.ParcelUuid
 
-data class FoundPrinter(val name: String, val address: String, val rssi: Int, val device: BluetoothDevice)
+data class FoundPrinter(val name: String, val address: String, val rssi: Int, val device: BluetoothDevice) {
+    /** Last 4 hex characters of the Bluetooth MAC address (e.g. "BB0E"), to tell identical models apart. */
+    val shortId: String get() = shortMacId(address)
+}
+
+internal fun shortMacId(address: String): String = address.replace(":", "").takeLast(4).uppercase()
 
 /** Finds nearby printers that advertise the BLE print service. Callbacks run on the main thread. */
 @SuppressLint("MissingPermission") // The app asks for BtPermissions.required first.

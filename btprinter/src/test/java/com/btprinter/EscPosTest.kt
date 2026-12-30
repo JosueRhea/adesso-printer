@@ -81,4 +81,9 @@ class EscPosTest {
         assertTrue(l[1].isQr)
         assertEquals(2, l.count { !it.isQr }) // the QR is followed by an empty line
     }
+    @Test fun savedPrinterShortIdAndLabel() {
+        val p = SavedPrinter("Nuprint 320", "66:22:e5:fd:bb:0e", ConnectionType.BLE)
+        assertEquals("BB0E", p.shortId)
+        assertEquals("Nuprint 320 (BB0E)", p.label)
+    }
 }

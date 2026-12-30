@@ -22,7 +22,12 @@ enum class Problem(val message: String) {
     CONNECTION_LOST("The connection to the printer dropped"),
 }
 
-data class SavedPrinter(val name: String, val address: String, val type: ConnectionType)
+data class SavedPrinter(val name: String, val address: String, val type: ConnectionType) {
+    /** Last 4 hex characters of the Bluetooth MAC address (e.g. "BB0E"), to tell identical models apart. */
+    val shortId: String get() = shortMacId(address)
+    /** Printer name with its short hardware ID, e.g. "Nuprint 320 (BB0E)". */
+    val label: String get() = if (shortId.isEmpty()) name else "$name ($shortId)"
+}
 
 /** Progress of one print job, always reported on the main thread. */
 sealed interface PrintStage {

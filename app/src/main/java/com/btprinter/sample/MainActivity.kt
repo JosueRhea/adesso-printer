@@ -91,7 +91,7 @@ class MainActivity : Activity() {
             }
             is PrinterState.Connecting -> {
                 title = "Connecting..."; color = AMBER; paper.light = Light.BUSY
-                detail = s.printer.name + (s.lastProblem?.let { ", try ${s.attempt}\n${it.message}." } ?: "")
+                detail = s.printer.label + (s.lastProblem?.let { ", try ${s.attempt}\n${it.message}." } ?: "")
             }
             is PrinterState.Connected -> {
                 val problem = s.status?.problem
@@ -104,10 +104,10 @@ class MainActivity : Activity() {
                 color = if (problem == null) GREEN else RED
                 paper.light = if (problem == null) Light.READY else Light.PROBLEM
                 detail = when {
-                    problem == null -> s.printer.name
-                    s.status?.coverOpen == true -> "Close the cover on ${s.printer.name} to keep printing."
-                    s.status?.paperOut == true -> "Put a new roll in ${s.printer.name} to keep printing."
-                    else -> "Check ${s.printer.name}."
+                    problem == null -> s.printer.label
+                    s.status?.coverOpen == true -> "Close the cover on ${s.printer.label} to keep printing."
+                    s.status?.paperOut == true -> "Put a new roll in ${s.printer.label} to keep printing."
+                    else -> "Check ${s.printer.label}."
                 }
             }
             is PrinterState.Waiting -> {
@@ -223,18 +223,29 @@ class MainActivity : Activity() {
 
     private fun scan() {
         val list = v<LinearLayout>(R.id.found)
+        val discovered = mutableListOf<FoundPrinter>()
         list.removeAllViews()
         v<Button>(R.id.scan).apply { isEnabled = false; text = "Looking for printers..." }
-        scanner.start(onFound = { list.addView(printerButton(it)) }) { error ->
+        scanner.start(onFound = { p ->
+            discovered += p
+            discovered.sortByDescending { it.rssi }
+            list.removeAllViews()
+            discovered.forEach { list.addView(printerButton(it)) }
+        }) { error ->
             resetScanButton()
-            if (error != null || list.childCount == 0) say(error ?: "No printer found. Turn it on and keep it close.")
+            if (error != null || discovered.isEmpty()) say(error ?: "No printer found. Turn it on and keep it close.")
         }
     }
 
     private fun resetScanButton() { v<Button>(R.id.scan).apply { isEnabled = true; text = "Find printer" } }
 
     private fun printerButton(p: FoundPrinter) = Button(this).apply {
-        text = "Use ${p.name}"
+        val proximity = when {
+            p.rssi >= -55 -> "Very close"
+            p.rssi >= -75 -> "Nearby"
+            else -> "Far"
+        }
+        text = "Use ${p.name} (${p.shortId})  ·  $proximity"
         isAllCaps = false
         setOnClickListener {
             scanner.stop()

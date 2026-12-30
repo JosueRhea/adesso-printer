@@ -27,10 +27,12 @@ if (!BtPermissions.granted(this)) requestPermissions(BtPermissions.required, 1)
 ```kotlin
 val scanner = PrinterScanner(context)
 scanner.start(
-    onFound = { p -> println("${p.name} ${p.address}") },
+    onFound = { p -> println("${p.name} (${p.shortId}) ${p.rssi} dBm") },
     onDone = { error -> println(error ?: "Finished") },
 )
 ```
+
+With multiple identical printers in the same room, sort by `p.rssi` descending (closest first) and show `p.shortId` (the last 4 hex characters of the unique Bluetooth MAC address). Once set up, `PrinterManager` reconnects strictly by MAC address so phones never collide.
 
 ### 3. Connect once, then automatically
 
